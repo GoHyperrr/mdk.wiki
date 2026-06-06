@@ -1,0 +1,1124 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>mdk: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/GoHyperrr/mdk/identity.go (0.0%)</option>
+				
+				<option value="file1">github.com/GoHyperrr/mdk/infra.go (0.0%)</option>
+				
+				<option value="file2">github.com/GoHyperrr/mdk/mdktest/testing.go (0.0%)</option>
+				
+				<option value="file3">github.com/GoHyperrr/mdk/models.go (89.5%)</option>
+				
+				<option value="file4">github.com/GoHyperrr/mdk/registry.go (0.0%)</option>
+				
+				<option value="file5">github.com/GoHyperrr/mdk/workflow.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package mdk
+
+import (
+        "context"
+        "database/sql/driver"
+        "encoding/json"
+        "errors"
+        "fmt"
+)
+
+// ActorType represents the type of entity performing an action.
+type ActorType string
+
+const (
+        ActorHuman   ActorType = "HUMAN"
+        ActorAIAgent ActorType = "AI_AGENT"
+        ActorSystem  ActorType = "SYSTEM"
+)
+
+// JSONMap is a custom type for map[string]string that implements GORM/SQL scanner/valuer.
+type JSONMap map[string]string
+
+func (m JSONMap) Value() (driver.Value, error) <span class="cov0" title="0">{
+        if len(m) == 0 </span><span class="cov0" title="0">{
+                return nil, nil
+        }</span>
+        <span class="cov0" title="0">return json.Marshal(m)</span>
+}
+
+func (m *JSONMap) Scan(value interface{}) error <span class="cov0" title="0">{
+        if value == nil </span><span class="cov0" title="0">{
+                *m = nil
+                return nil
+        }</span>
+        <span class="cov0" title="0">var bytes []byte
+        switch v := value.(type) </span>{
+        case []byte:<span class="cov0" title="0">
+                bytes = v</span>
+        case string:<span class="cov0" title="0">
+                bytes = []byte(v)</span>
+        default:<span class="cov0" title="0">
+                return errors.New(fmt.Sprint("Failed to unmarshal JSONB value:", value))</span>
+        }
+
+        <span class="cov0" title="0">return json.Unmarshal(bytes, m)</span>
+}
+
+// Actor represents the minimal interface for any security principal or identity.
+type Actor interface {
+        GetID() string
+        GetType() ActorType
+        GetName() string
+        GetMetadata() map[string]string
+}
+
+// BaseActor is a simple, serializable struct that implements mdk.Actor.
+type BaseActor struct {
+        ID       string            `json:"id"`
+        Type     ActorType         `json:"type"`
+        Name     string            `json:"name"`
+        Metadata map[string]string `json:"metadata,omitempty"`
+}
+
+var _ Actor = (*BaseActor)(nil)
+
+func (b *BaseActor) GetID() string <span class="cov0" title="0">{
+        return b.ID
+}</span>
+
+func (b *BaseActor) GetType() ActorType <span class="cov0" title="0">{
+        return b.Type
+}</span>
+
+func (b *BaseActor) GetName() string <span class="cov0" title="0">{
+        return b.Name
+}</span>
+
+func (b *BaseActor) GetMetadata() map[string]string <span class="cov0" title="0">{
+        return b.Metadata
+}</span>
+
+type contextKey struct{}
+var actorKey = contextKey{}
+
+// WithActor stores the Actor in the context.
+func WithActor(ctx context.Context, actor Actor) context.Context <span class="cov0" title="0">{
+        return context.WithValue(ctx, actorKey, actor)
+}</span>
+
+// ActorFromContext retrieves the Actor from the context.
+func ActorFromContext(ctx context.Context) (Actor, bool) <span class="cov0" title="0">{
+        actor, ok := ctx.Value(actorKey).(Actor)
+        return actor, ok
+}</span>
+
+// TokenValidator defines the interface for validating authentication tokens.
+type TokenValidator interface {
+        ValidateToken(ctx context.Context, token string) (Actor, error)
+}
+
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package mdk
+
+import (
+        "context"
+        "errors"
+        "sync"
+        "time"
+
+        "gorm.io/gorm"
+)
+
+// EventBusCloser extends EventBus to support graceful shutdowns.
+type EventBusCloser interface {
+        EventBus
+        Close() error
+}
+
+// Locker defines the interface for distributed locking.
+type Locker interface {
+        Acquire(ctx context.Context, key string, ttl time.Duration, timeout time.Duration) (bool, error)
+        Release(ctx context.Context, key string) error
+        Close() error
+}
+
+var (
+        ErrLockAcquisitionTimeout = errors.New("lock acquisition timed out")
+        ErrLockNotHeld           = errors.New("lock not held")
+)
+
+type lockContextKey string
+
+const LockOwnerKey lockContextKey = "lock_owner"
+
+// StateStore defines the interface for checkpointing workflow states.
+type StateStore interface {
+        SaveState(ctx context.Context, execID string, stepID string, state string) error
+        GetState(ctx context.Context, execID string) (map[string]string, error)
+        InitializeExecution(ctx context.Context, execID string, input []byte) error
+        SaveInput(ctx context.Context, execID string, input []byte) error
+        GetInput(ctx context.Context, execID string) ([]byte, error)
+        SetTTL(ctx context.Context, execID string, ttl time.Duration) error
+        SaveStepOutput(ctx context.Context, execID string, stepID string, output []byte) error
+        GetStepOutput(ctx context.Context, execID string, stepID string) ([]byte, error)
+        ListExecutions(ctx context.Context, state string) ([]string, error)
+        RecordEventEmitted(ctx context.Context, execID string, eventType string) error
+        IsEventEmitted(ctx context.Context, execID string, eventType string) (bool, error)
+}
+
+// DialectProvider constructor signature for database dialects.
+type DialectProvider func(dsn string) gorm.Dialector
+
+// BusProvider constructor signature for event buses.
+type BusProvider func(url string) (EventBusCloser, error)
+
+// LockerProvider constructor signature for lockers.
+type LockerProvider func(url string, bucketOrPrefix string) (Locker, error)
+
+// StoreProvider constructor signature for workflow state stores.
+type StoreProvider func(url string, bucketOrPrefix string) (StateStore, error)
+
+var (
+        dialectsMu     sync.RWMutex
+        dialects       = make(map[string]DialectProvider)
+        busProvidersMu sync.RWMutex
+        busProviders   = make(map[string]BusProvider)
+        lockersMu      sync.RWMutex
+        lockers        = make(map[string]LockerProvider)
+        storesMu       sync.RWMutex
+        stores         = make(map[string]StoreProvider)
+)
+
+// RegisterDialect registers a database dialect provider.
+func RegisterDialect(name string, provider DialectProvider) <span class="cov0" title="0">{
+        dialectsMu.Lock()
+        defer dialectsMu.Unlock()
+        dialects[name] = provider
+}</span>
+
+// GetDialect retrieves a database dialect provider.
+func GetDialect(name string) (DialectProvider, bool) <span class="cov0" title="0">{
+        dialectsMu.RLock()
+        defer dialectsMu.RUnlock()
+        d, ok := dialects[name]
+        return d, ok
+}</span>
+
+// RegisterEventBusProvider registers an event bus provider.
+func RegisterEventBusProvider(name string, provider BusProvider) <span class="cov0" title="0">{
+        busProvidersMu.Lock()
+        defer busProvidersMu.Unlock()
+        busProviders[name] = provider
+}</span>
+
+// GetEventBusProvider retrieves an event bus provider.
+func GetEventBusProvider(name string) (BusProvider, bool) <span class="cov0" title="0">{
+        busProvidersMu.RLock()
+        defer busProvidersMu.RUnlock()
+        bp, ok := busProviders[name]
+        return bp, ok
+}</span>
+
+// RegisterLocker registers a lock manager provider.
+func RegisterLocker(name string, provider LockerProvider) <span class="cov0" title="0">{
+        lockersMu.Lock()
+        defer lockersMu.Unlock()
+        lockers[name] = provider
+}</span>
+
+// GetLocker retrieves a lock manager provider.
+func GetLocker(name string) (LockerProvider, bool) <span class="cov0" title="0">{
+        lockersMu.RLock()
+        defer lockersMu.RUnlock()
+        l, ok := lockers[name]
+        return l, ok
+}</span>
+
+// RegisterStateStore registers a state store provider.
+func RegisterStateStore(name string, provider StoreProvider) <span class="cov0" title="0">{
+        storesMu.Lock()
+        defer storesMu.Unlock()
+        stores[name] = provider
+}</span>
+
+// GetStateStore retrieves a state store provider.
+func GetStateStore(name string) (StoreProvider, bool) <span class="cov0" title="0">{
+        storesMu.RLock()
+        defer storesMu.RUnlock()
+        s, ok := stores[name]
+        return s, ok
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package mdktest
+
+import (
+        "context"
+        "fmt"
+        "log/slog"
+        "reflect"
+        "runtime"
+        "strings"
+        "sync"
+        "sync/atomic"
+        "time"
+
+        "github.com/GoHyperrr/mdk"
+        "github.com/glebarez/sqlite"
+        "gorm.io/gorm"
+)
+
+// SetupTestDB creates a new GORM DB connection with SQLite (in-memory or file-based).
+func SetupTestDB(dbFile string) (*gorm.DB, error) <span class="cov0" title="0">{
+        if dbFile == "" </span><span class="cov0" title="0">{
+                dbFile = ":memory:"
+        }</span>
+        <span class="cov0" title="0">return gorm.Open(sqlite.Open(dbFile), &amp;gorm.Config{})</span>
+}
+
+var testDBIDCounter int64
+
+// SetupSharedTestDB creates a new GORM DB connection with a shared in-memory SQLite database.
+func SetupSharedTestDB(dbName string) (*gorm.DB, error) <span class="cov0" title="0">{
+        if dbName == "" </span><span class="cov0" title="0">{
+                dbName = fmt.Sprintf("memdb_%d_%d", time.Now().UnixNano(), atomic.AddInt64(&amp;testDBIDCounter, 1))
+        }</span>
+        <span class="cov0" title="0">dsn := fmt.Sprintf("file:%s?mode=memory&amp;cache=shared", dbName)
+        return gorm.Open(sqlite.Open(dsn), &amp;gorm.Config{})</span>
+}
+
+// NewInMemoryTestRuntime creates a TestRuntime with a new in-memory SQLite database.
+func NewInMemoryTestRuntime() (*TestRuntime, error) <span class="cov0" title="0">{
+        db, err := SetupSharedTestDB("")
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov0" title="0">return NewTestRuntime(db), nil</span>
+}
+
+// TestRuntime is a concrete, in-memory implementation of Runtime designed for unit testing.
+type TestRuntime struct {
+        db             *gorm.DB
+        bus            *TestEventBus
+        workflowEngine *TestWorkflowEngine
+        configs        map[string]any
+        logger         *slog.Logger
+        modules        map[string]mdk.Module
+        mu             sync.RWMutex
+}
+
+// NewTestRuntime creates a new TestRuntime instance.
+func NewTestRuntime(db *gorm.DB) *TestRuntime <span class="cov0" title="0">{
+        tr := &amp;TestRuntime{
+                db:      db,
+                configs: make(map[string]any),
+                logger:  slog.Default(),
+                modules: make(map[string]mdk.Module),
+        }
+        tr.bus = NewTestEventBus(tr)
+        tr.workflowEngine = NewTestWorkflowEngine(tr)
+        return tr
+}</span>
+
+func (tr *TestRuntime) DB() *gorm.DB <span class="cov0" title="0">{
+        return tr.db
+}</span>
+
+func (tr *TestRuntime) Bus() mdk.EventBus <span class="cov0" title="0">{
+        return tr.bus
+}</span>
+
+func (tr *TestRuntime) Workflows() mdk.WorkflowEngine <span class="cov0" title="0">{
+        return tr.workflowEngine
+}</span>
+
+func (tr *TestRuntime) Config(key string) any <span class="cov0" title="0">{
+        tr.mu.RLock()
+        defer tr.mu.RUnlock()
+        return tr.configs[key]
+}</span>
+
+func (tr *TestRuntime) SetConfig(key string, val any) <span class="cov0" title="0">{
+        tr.mu.Lock()
+        defer tr.mu.Unlock()
+        tr.configs[key] = val
+}</span>
+
+func (tr *TestRuntime) Logger() *slog.Logger <span class="cov0" title="0">{
+        return tr.logger
+}</span>
+
+func (tr *TestRuntime) SetLogger(l *slog.Logger) <span class="cov0" title="0">{
+        tr.logger = l
+}</span>
+
+func (tr *TestRuntime) Module(id string) (mdk.Module, bool) <span class="cov0" title="0">{
+        tr.mu.RLock()
+        defer tr.mu.RUnlock()
+        m, ok := tr.modules[id]
+        return m, ok
+}</span>
+
+func (tr *TestRuntime) SetModule(id string, m mdk.Module) <span class="cov0" title="0">{
+        tr.mu.Lock()
+        defer tr.mu.Unlock()
+        tr.modules[id] = m
+}</span>
+
+// TestEventBus is an in-memory implementation of EventBus for testing.
+type TestEventBus struct {
+        rt        *TestRuntime
+        mu        sync.RWMutex
+        handlers  map[string][]mdk.EventHandler
+        Published []mdk.Event
+}
+
+func NewTestEventBus(rt *TestRuntime) *TestEventBus <span class="cov0" title="0">{
+        return &amp;TestEventBus{
+                rt:       rt,
+                handlers: make(map[string][]mdk.EventHandler),
+        }
+}</span>
+
+func (teb *TestEventBus) Publish(ctx context.Context, e mdk.Event) error <span class="cov0" title="0">{
+        teb.mu.Lock()
+        if e.OccurredAt.IsZero() </span><span class="cov0" title="0">{
+                e.OccurredAt = time.Now()
+        }</span>
+        <span class="cov0" title="0">teb.Published = append(teb.Published, e)
+        teb.mu.Unlock()
+
+        teb.mu.RLock()
+        key := e.Namespace + "." + e.Type
+        handlers := append([]mdk.EventHandler{}, teb.handlers[key]...)
+        wildcardHandlers := append([]mdk.EventHandler{}, teb.handlers[e.Namespace+".*"]...)
+        teb.mu.RUnlock()
+
+        for _, h := range handlers </span><span class="cov0" title="0">{
+                _ = h(ctx, e)
+        }</span>
+        <span class="cov0" title="0">for _, h := range wildcardHandlers </span><span class="cov0" title="0">{
+                _ = h(ctx, e)
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (teb *TestEventBus) Subscribe(namespace, eventType string, handler mdk.EventHandler) (func(), error) <span class="cov0" title="0">{
+        teb.mu.Lock()
+        defer teb.mu.Unlock()
+        key := namespace + "." + eventType
+        teb.handlers[key] = append(teb.handlers[key], handler)
+        
+        return func() </span><span class="cov0" title="0">{
+                teb.mu.Lock()
+                defer teb.mu.Unlock()
+                handlers := teb.handlers[key]
+                for i, h := range handlers </span><span class="cov0" title="0">{
+                        if reflect.ValueOf(h).Pointer() == reflect.ValueOf(handler).Pointer() </span><span class="cov0" title="0">{
+                                teb.handlers[key] = append(handlers[:i], handlers[i+1:]...)
+                                break</span>
+                        }
+                }
+        }, nil
+}
+
+func (teb *TestEventBus) Subscribers() []mdk.SubscriptionInfo <span class="cov0" title="0">{
+        teb.mu.RLock()
+        defer teb.mu.RUnlock()
+        var list []mdk.SubscriptionInfo
+        for key, handlers := range teb.handlers </span><span class="cov0" title="0">{
+                parts := strings.SplitN(key, ".", 2)
+                var ns, et string
+                if len(parts) == 2 </span><span class="cov0" title="0">{
+                        ns, et = parts[0], parts[1]
+                }</span> else<span class="cov0" title="0"> {
+                        et = key
+                }</span>
+                <span class="cov0" title="0">for _, h := range handlers </span><span class="cov0" title="0">{
+                        funcName := runtime.FuncForPC(reflect.ValueOf(h).Pointer()).Name()
+                        list = append(list, mdk.SubscriptionInfo{
+                                Namespace: ns,
+                                Type:      et,
+                                Handler:   funcName,
+                        })
+                }</span>
+        }
+        <span class="cov0" title="0">return list</span>
+}
+
+var runIDCounter int64
+
+// TestWorkflowEngine is a simple, synchronous implementation of WorkflowEngine for unit tests.
+type TestWorkflowEngine struct {
+        rt        *TestRuntime
+        mu        sync.RWMutex
+        workflows map[string]mdk.Workflow
+        handlers  map[string]mdk.StepHandler
+        runs      map[string]mdk.WorkflowStatus
+        outputs   map[string]map[string]any
+}
+
+func NewTestWorkflowEngine(rt *TestRuntime) *TestWorkflowEngine <span class="cov0" title="0">{
+        return &amp;TestWorkflowEngine{
+                rt:        rt,
+                workflows: make(map[string]mdk.Workflow),
+                handlers:  make(map[string]mdk.StepHandler),
+                runs:      make(map[string]mdk.WorkflowStatus),
+                outputs:   make(map[string]map[string]any),
+        }
+}</span>
+
+func (twe *TestWorkflowEngine) Register(w mdk.Workflow) error <span class="cov0" title="0">{
+        if err := w.Validate(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("invalid workflow: %w", err)
+        }</span>
+        <span class="cov0" title="0">twe.mu.Lock()
+        defer twe.mu.Unlock()
+        twe.workflows[w.ID] = w
+        return nil</span>
+}
+
+func (twe *TestWorkflowEngine) RegisterHandler(name string, handler mdk.StepHandler) error <span class="cov0" title="0">{
+        twe.mu.Lock()
+        defer twe.mu.Unlock()
+        twe.handlers[name] = handler
+        return nil
+}</span>
+
+func (twe *TestWorkflowEngine) Execute(ctx context.Context, workflowID string, input map[string]any) (string, error) <span class="cov0" title="0">{
+        val := atomic.AddInt64(&amp;runIDCounter, 1)
+        runID := fmt.Sprintf("wf_run_%d_%d", time.Now().UnixNano(), val)
+        
+        twe.mu.Lock()
+        twe.runs[runID] = mdk.WorkflowStatus{State: mdk.StepRunning, StartedAt: time.Now()}
+        twe.mu.Unlock()
+
+        go func() </span><span class="cov0" title="0">{
+                _, _ = twe.ExecuteSync(ctx, runID, workflowID, input)
+        }</span>()
+        <span class="cov0" title="0">return runID, nil</span>
+}
+
+func (twe *TestWorkflowEngine) Status(ctx context.Context, runID string) (mdk.WorkflowStatus, error) <span class="cov0" title="0">{
+        twe.mu.RLock()
+        defer twe.mu.RUnlock()
+        return twe.runs[runID], nil
+}</span>
+
+func (twe *TestWorkflowEngine) Cancel(ctx context.Context, runID string) error <span class="cov0" title="0">{
+        twe.mu.Lock()
+        defer twe.mu.Unlock()
+        run := twe.runs[runID]
+        run.State = mdk.StepFailed
+        run.Error = "cancelled"
+        twe.runs[runID] = run
+        return nil
+}</span>
+
+func (twe *TestWorkflowEngine) ExecuteSync(ctx context.Context, runID, workflowID string, input map[string]any) (map[string]any, error) <span class="cov0" title="0">{
+        twe.mu.RLock()
+        wf, ok := twe.workflows[workflowID]
+        twe.mu.RUnlock()
+        if !ok </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("workflow not found: %s", workflowID)
+        }</span>
+
+        <span class="cov0" title="0">twe.mu.Lock()
+        twe.runs[runID] = mdk.WorkflowStatus{State: mdk.StepRunning, StartedAt: time.Now()}
+        twe.mu.Unlock()
+
+        results := make(map[string]any)
+        for k, v := range input </span><span class="cov0" title="0">{
+                results[k] = v
+        }</span>
+        <span class="cov0" title="0">results["input"] = input
+        results["_workflow_id"] = runID
+
+        completed := make(map[string]bool)
+        launched := make(map[string]bool)
+        var history []mdk.Step
+
+        for len(completed) &lt; len(wf.Steps) </span><span class="cov0" title="0">{
+                var ready []mdk.Step
+                for _, step := range wf.Steps </span><span class="cov0" title="0">{
+                        if launched[step.ID] </span><span class="cov0" title="0">{
+                                continue</span>
+                        }
+                        <span class="cov0" title="0">canRun := true
+                        for _, dep := range step.DependsOn </span><span class="cov0" title="0">{
+                                if !completed[dep] </span><span class="cov0" title="0">{
+                                        canRun = false
+                                        break</span>
+                                }
+                        }
+                        <span class="cov0" title="0">if canRun </span><span class="cov0" title="0">{
+                                ready = append(ready, step)
+                        }</span>
+                }
+
+                <span class="cov0" title="0">if len(ready) == 0 </span><span class="cov0" title="0">{
+                        twe.mu.Lock()
+                        twe.runs[runID] = mdk.WorkflowStatus{
+                                State: mdk.StepFailed,
+                                Error: "deadlock detected or unresolved dependencies in test workflow execution",
+                        }
+                        twe.mu.Unlock()
+                        return results, fmt.Errorf("deadlock detected or unresolved dependencies in test workflow execution")
+                }</span>
+
+                <span class="cov0" title="0">for _, step := range ready </span><span class="cov0" title="0">{
+                        launched[step.ID] = true
+                        twe.mu.RLock()
+                        handler := twe.handlers[step.Uses]
+                        twe.mu.RUnlock()
+
+                        if handler == nil </span><span class="cov0" title="0">{
+                                twe.mu.Lock()
+                                twe.runs[runID] = mdk.WorkflowStatus{
+                                        State: mdk.StepFailed,
+                                        Error: fmt.Sprintf("handler not found for step %s (uses %s)", step.ID, step.Uses),
+                                }
+                                twe.mu.Unlock()
+                                return results, fmt.Errorf("handler not found for step %s (uses %s)", step.ID, step.Uses)
+                        }</span>
+
+                        <span class="cov0" title="0">sCtx := mdk.StepContext{
+                                Ctx:        ctx,
+                                Runtime:    twe.rt,
+                                WorkflowID: workflowID,
+                                RunID:      runID,
+                                StepID:     step.ID,
+                                Input:      results,
+                        }
+
+                        res := handler(sCtx)
+                        if res.Err != nil </span><span class="cov0" title="0">{
+                                twe.mu.Lock()
+                                twe.runs[runID] = mdk.WorkflowStatus{
+                                        State: mdk.StepFailed,
+                                        Error: res.Err.Error(),
+                                }
+                                twe.mu.Unlock()
+
+                                // Run compensations in reverse order
+                                for i := len(history) - 1; i &gt;= 0; i-- </span><span class="cov0" title="0">{
+                                        hStep := history[i]
+                                        var compensate mdk.StepHandler
+                                        if hStep.Saga != nil &amp;&amp; hStep.Saga.Uses != "" </span><span class="cov0" title="0">{
+                                                twe.mu.RLock()
+                                                h := twe.handlers[hStep.Saga.Uses]
+                                                twe.mu.RUnlock()
+                                                if h != nil </span><span class="cov0" title="0">{
+                                                        compensate = h
+                                                }</span>
+                                        }
+                                        <span class="cov0" title="0">if compensate != nil </span><span class="cov0" title="0">{
+                                                sCtxComp := mdk.StepContext{
+                                                        Ctx:        ctx,
+                                                        Runtime:    twe.rt,
+                                                        WorkflowID: workflowID,
+                                                        RunID:      runID,
+                                                        StepID:     hStep.ID,
+                                                        Input:      results,
+                                                }
+                                                _ = compensate(sCtxComp)
+                                        }</span>
+                                }
+
+                                <span class="cov0" title="0">return results, fmt.Errorf("step %s failed: %w", step.ID, res.Err)</span>
+                        }
+
+                        <span class="cov0" title="0">for k, v := range res.Output </span><span class="cov0" title="0">{
+                                results[k] = v
+                        }</span>
+                        <span class="cov0" title="0">results[step.ID] = res.Output
+                        completed[step.ID] = true
+                        history = append(history, step)</span>
+                }
+        }
+
+        <span class="cov0" title="0">twe.mu.Lock()
+        run := twe.runs[runID]
+        run.State = mdk.StepCompleted
+        now := time.Now()
+        run.EndedAt = &amp;now
+        twe.runs[runID] = run
+        twe.outputs[runID] = results
+        twe.mu.Unlock()
+
+        return results, nil</span>
+}
+
+// TestLineageData implements LineageData for testing.
+type TestLineageData struct {
+        ID        string
+        Name      string
+        State     string
+        Error     string
+        StartedAt time.Time
+        EndedAt   *time.Time
+        Events    []mdk.Event
+}
+
+func (tld TestLineageData) GetID() string            <span class="cov0" title="0">{ return tld.ID }</span>
+func (tld TestLineageData) GetName() string          <span class="cov0" title="0">{ return tld.Name }</span>
+func (tld TestLineageData) GetState() string         <span class="cov0" title="0">{ return tld.State }</span>
+func (tld TestLineageData) GetError() string         <span class="cov0" title="0">{ return tld.Error }</span>
+func (tld TestLineageData) GetStartedAt() time.Time  <span class="cov0" title="0">{ return tld.StartedAt }</span>
+func (tld TestLineageData) GetEndedAt() *time.Time   <span class="cov0" title="0">{ return tld.EndedAt }</span>
+func (tld TestLineageData) GetEvents() []mdk.Event   <span class="cov0" title="0">{ return tld.Events }</span>
+
+// TestProjector implements Projector for testing.
+type TestProjector struct {
+        Lineages []mdk.LineageData
+}
+
+func (tp *TestProjector) ListLineages() []mdk.LineageData <span class="cov0" title="0">{
+        return tp.Lineages
+}</span>
+
+func (tp *TestProjector) QueryLineages(filter func(mdk.LineageData) bool) []mdk.LineageData <span class="cov0" title="0">{
+        var out []mdk.LineageData
+        for _, l := range tp.Lineages </span><span class="cov0" title="0">{
+                if filter(l) </span><span class="cov0" title="0">{
+                        out = append(out, l)
+                }</span>
+        }
+        <span class="cov0" title="0">return out</span>
+}
+
+// ProjectorModule is a generic mock implementation of a module that provides a Projector.
+type ProjectorModule struct {
+        ModuleID string
+        Proj     mdk.Projector
+}
+
+// ID returns the module ID, defaulting to "core.context".
+func (pm *ProjectorModule) ID() string <span class="cov0" title="0">{
+        if pm.ModuleID != "" </span><span class="cov0" title="0">{
+                return pm.ModuleID
+        }</span>
+        <span class="cov0" title="0">return "core.context"</span>
+}
+
+func (pm *ProjectorModule) Init(ctx context.Context, rt mdk.Runtime) error <span class="cov0" title="0">{
+        return nil
+}</span>
+
+func (pm *ProjectorModule) Shutdown(ctx context.Context) error <span class="cov0" title="0">{
+        return nil
+}</span>
+
+func (pm *ProjectorModule) Models() []any <span class="cov0" title="0">{
+        return nil
+}</span>
+
+func (pm *ProjectorModule) Routes() []mdk.Route <span class="cov0" title="0">{
+        return nil
+}</span>
+
+func (pm *ProjectorModule) Projector() mdk.Projector <span class="cov0" title="0">{
+        return pm.Proj
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package mdk
+
+import (
+        "database/sql/driver"
+        "encoding/json"
+        "errors"
+)
+
+// Metadata represents custom optional JSON metadata stored as a text/json field.
+type Metadata map[string]interface{}
+
+// Value returns the driver Value.
+func (m Metadata) Value() (driver.Value, error) <span class="cov8" title="1">{
+        if m == nil </span><span class="cov8" title="1">{
+                return nil, nil
+        }</span>
+        <span class="cov8" title="1">ba, err := json.Marshal(m)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">return string(ba), nil</span>
+}
+
+// Scan scans value into Metadata.
+func (m *Metadata) Scan(val interface{}) error <span class="cov8" title="1">{
+        if val == nil </span><span class="cov8" title="1">{
+                *m = nil
+                return nil
+        }</span>
+        <span class="cov8" title="1">var ba []byte
+        switch v := val.(type) </span>{
+        case []byte:<span class="cov8" title="1">
+                ba = v</span>
+        case string:<span class="cov8" title="1">
+                ba = []byte(v)</span>
+        default:<span class="cov8" title="1">
+                return errors.New("failed to scan Metadata: invalid type")</span>
+        }
+        <span class="cov8" title="1">t := make(map[string]interface{})
+        if err := json.Unmarshal(ba, &amp;t); err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">*m = t
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package mdk
+
+import (
+        "fmt"
+        "sync"
+)
+
+var global = &amp;registry{
+        factories: make(map[string]Factory),
+}
+
+type registry struct {
+        mu        sync.RWMutex
+        factories map[string]Factory
+}
+
+// Register adds a module factory to the global registry.
+// Call this inside an init() function in your module package.
+//
+// Example:
+//
+//    func init() {
+//        mdk.Register(func() mdk.Module { return &amp;MyModule{} })
+//    }
+func Register(factory Factory) <span class="cov0" title="0">{
+        m := factory()
+        id := m.ID()
+
+        global.mu.Lock()
+        defer global.mu.Unlock()
+
+        if _, exists := global.factories[id]; exists </span><span class="cov0" title="0">{
+                panic(fmt.Sprintf("mdk: module %q already registered", id))</span>
+        }
+        <span class="cov0" title="0">global.factories[id] = factory</span>
+}
+
+// Registered returns a snapshot of all registered module factories.
+func Registered() map[string]Factory <span class="cov0" title="0">{
+        global.mu.RLock()
+        defer global.mu.RUnlock()
+
+        out := make(map[string]Factory, len(global.factories))
+        for k, v := range global.factories </span><span class="cov0" title="0">{
+                out[k] = v
+        }</span>
+        <span class="cov0" title="0">return out</span>
+}
+
+
+
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package mdk
+
+import (
+        "context"
+        "fmt"
+        "sync"
+        "time"
+)
+
+// StepStatus represents the current state of a workflow step.
+type StepStatus string
+
+const (
+        StepPending   StepStatus = "pending"
+        StepRunning   StepStatus = "running"
+        StepCompleted StepStatus = "completed"
+        StepFailed    StepStatus = "failed"
+        StepRetrying  StepStatus = "retrying"
+        StepSkipped   StepStatus = "skipped"
+)
+
+// StepContext is passed to every step handler and compensation handler.
+type StepContext struct {
+        Ctx        context.Context
+        Runtime    Runtime
+        WorkflowID string
+        RunID      string
+        StepID     string
+        Input      map[string]any // output from previous steps, merged
+}
+
+// StepResult is returned by a step handler.
+type StepResult struct {
+        Output map[string]any // merged into input for downstream steps
+        Err    error
+}
+
+// StepHandler is the function signature for a workflow step.
+type StepHandler func(ctx StepContext) StepResult
+
+// Saga defines the compensation step on rollback.
+type Saga struct {
+        Uses       string     `json:"uses" yaml:"uses"`
+        IsCritical bool       `json:"is_critical" yaml:"is_critical"`
+}
+
+// Step is a single node in a workflow DAG.
+type Step struct {
+        ID         string   `json:"id" yaml:"id"`
+        Name       string   `json:"name" yaml:"name"`
+        DependsOn  []string `json:"depends_on" yaml:"depends_on"` // step IDs this step waits for
+        MaxRetries int      `json:"max_retries" yaml:"max_retries"`
+        Uses       string   `json:"uses" yaml:"uses"` // String-based resolution key
+        Saga       *Saga    `json:"saga,omitempty" yaml:"saga,omitempty"`
+}
+
+// Workflow is a declarative DAG of steps.
+type Workflow struct {
+        ID          string         `json:"id" yaml:"id"`
+        Name        string         `json:"name" yaml:"name"`
+        Description string         `json:"description,omitempty" yaml:"description,omitempty"`
+        ExposeToAI  bool           `json:"expose_to_ai" yaml:"expose_to_ai"`
+        InputSchema map[string]any `json:"input_schema,omitempty" yaml:"input_schema,omitempty"`
+        Steps       []Step         `json:"steps" yaml:"steps"`
+}
+
+// Validate checks if the workflow definition is valid.
+func (w *Workflow) Validate() error <span class="cov0" title="0">{
+        if w.ID == "" &amp;&amp; w.Name == "" </span><span class="cov0" title="0">{
+                return fmt.Errorf("workflow ID and Name cannot both be empty")
+        }</span>
+
+        <span class="cov0" title="0">wfID := w.ID
+        if wfID == "" </span><span class="cov0" title="0">{
+                wfID = w.Name
+        }</span>
+
+        <span class="cov0" title="0">stepIDs := make(map[string]bool)
+        for _, step := range w.Steps </span><span class="cov0" title="0">{
+                if step.ID == "" </span><span class="cov0" title="0">{
+                        return fmt.Errorf("step ID cannot be empty in workflow %s", wfID)
+                }</span>
+                <span class="cov0" title="0">if stepIDs[step.ID] </span><span class="cov0" title="0">{
+                        return fmt.Errorf("duplicate step ID %q in workflow %s", step.ID, wfID)
+                }</span>
+                <span class="cov0" title="0">stepIDs[step.ID] = true
+                if step.Uses == "" </span><span class="cov0" title="0">{
+                        return fmt.Errorf("step %q must specify a 'uses' handler in workflow %s", step.ID, wfID)
+                }</span>
+                <span class="cov0" title="0">for _, dep := range step.DependsOn </span><span class="cov0" title="0">{
+                        if dep == step.ID </span><span class="cov0" title="0">{
+                                return fmt.Errorf("step %q cannot depend on itself in workflow %s", step.ID, wfID)
+                        }</span>
+                }
+        }
+        <span class="cov0" title="0">for _, step := range w.Steps </span><span class="cov0" title="0">{
+                for _, dep := range step.DependsOn </span><span class="cov0" title="0">{
+                        if !stepIDs[dep] </span><span class="cov0" title="0">{
+                                return fmt.Errorf("step %q depends on non-existent step %q in workflow %s", step.ID, dep, wfID)
+                        }</span>
+                }
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// WorkflowStatus represents the execution status and history details of a workflow.
+type WorkflowStatus struct {
+        State     StepStatus        `json:"state"`
+        Steps     map[string]string `json:"steps,omitempty"` // stepID -&gt; state
+        Error     string            `json:"error,omitempty"`
+        StartedAt time.Time         `json:"started_at,omitempty"`
+        EndedAt   *time.Time        `json:"ended_at,omitempty"`
+}
+
+// WorkflowEngine registers and executes workflow DAGs.
+type WorkflowEngine interface {
+        // Register makes a workflow available for execution.
+        Register(w Workflow) error
+
+        // Execute starts a workflow run and returns a run ID.
+        Execute(ctx context.Context, workflowID string, input map[string]any) (runID string, err error)
+
+        // Status returns the status of a specific run.
+        Status(ctx context.Context, runID string) (WorkflowStatus, error)
+
+        // Cancel requests cancellation of a running workflow.
+        Cancel(ctx context.Context, runID string) error
+
+        // RegisterHandler registers a named step handler for string-based step resolution.
+        RegisterHandler(name string, handler StepHandler) error
+}
+
+var (
+        lineageEventsMu sync.RWMutex
+        lineageEvents   = map[string]bool{
+                "workflow.started":        true,
+                "workflow.step_started":   true,
+                "workflow.step_completed": true,
+                "workflow.step_failed":    true,
+                "workflow.step_retrying":   true,
+                "workflow.step_fallback":   true,
+                "workflow.step.started":   true,
+                "workflow.step.completed": true,
+                "workflow.step.failed":    true,
+                "workflow.step.retrying":  true,
+                "workflow.step.fallback":  true,
+                "workflow.waiting_human":   true,
+                "workflow.completed":      true,
+                "workflow.failed":         true,
+                "order.created":           true,
+                "order.paid":              true,
+        }
+        onRegisterLineageEvent func(string)
+)
+
+// RegisterLineageEvent registers an event type to be tracked by the context engine.
+func RegisterLineageEvent(eventType string) <span class="cov0" title="0">{
+        lineageEventsMu.Lock()
+        lineageEvents[eventType] = true
+        cb := onRegisterLineageEvent
+        lineageEventsMu.Unlock()
+        if cb != nil </span><span class="cov0" title="0">{
+                cb(eventType)
+        }</span>
+}
+
+// GetLineageEvents returns all registered lineage events.
+func GetLineageEvents() []string <span class="cov0" title="0">{
+        lineageEventsMu.RLock()
+        defer lineageEventsMu.RUnlock()
+        events := make([]string, 0, len(lineageEvents))
+        for e := range lineageEvents </span><span class="cov0" title="0">{
+                events = append(events, e)
+        }</span>
+        <span class="cov0" title="0">return events</span>
+}
+
+// OnRegisterLineageEvent sets a callback to execute when a new lineage event is registered.
+func OnRegisterLineageEvent(cb func(string)) <span class="cov0" title="0">{
+        lineageEventsMu.Lock()
+        onRegisterLineageEvent = cb
+        lineageEventsMu.Unlock()
+}</span>
+
+// LineageData defines the minimal interface for accessing workflow execution data.
+type LineageData interface {
+        GetID() string
+        GetName() string
+        GetState() string
+        GetError() string
+        GetStartedAt() time.Time
+        GetEndedAt() *time.Time
+        GetEvents() []Event
+}
+
+// Projector defines the interface for querying execution lineages.
+type Projector interface {
+        ListLineages() []LineageData
+        QueryLineages(filter func(LineageData) bool) []LineageData
+}
+
+// ProjectorProvider is implemented by modules that expose an execution lineage Projector.
+type ProjectorProvider interface {
+        Projector() Projector
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
